@@ -26,6 +26,16 @@ cur = S.get("cur", "PHP")  # value from the currency picker (created below)
 sym, rate = fin.CURRENCIES[cur]
 D = db.load_state(TODAY)  # used for form defaults; reloaded after the sidebar saves anything
 
+def vet(text, maxlen):
+    """Sidebar text ends up in the AI's prompt (bill and goal names), so it gets the same injection filter.
+    Returns the cleaned text, or None (with a toast) if it looks like an attack."""
+    t = security.clean(text)[:maxlen]
+    if t and not security.screen_input(t)[0]:
+        st.toast("Blocked by the input filter: that text looks like a prompt-injection attempt.")
+        return None
+    return t
+
+
 # ---------------- sidebar: quick entry ----------------
 with st.sidebar:
     t_tx, t_bill, t_set = st.tabs(["+ Transaction", "+ Bill", "Settings"])
@@ -35,8 +45,10 @@ with st.sidebar:
         amount = st.number_input(f"Amount ({sym})", min_value=0.0, step=10.0, format="%.2f")
         note = st.text_input("Description", placeholder="e.g. Groceries", max_chars=60)
         if st.form_submit_button("＋ Record" if kind == "Expense" else "＋ Add income", type="primary") and amount > 0:
-            n = fin.to_php(amount, cur)
-            db.add_tx(TODAY, security.clean(note)[:60] or kind, n if kind == "Income" else -n)
+            label = vet(note, 60)
+            if label is not None:
+                n = fin.to_php(amount, cur)
+                db.add_tx(TODAY, label or kind, n if kind == "Income" else -n)
 
     with t_bill:
         with st.form("bill_form", clear_on_submit=True):
@@ -44,7 +56,9 @@ with st.sidebar:
             b_amt = st.number_input(f"Amount ({sym})", min_value=0.0, step=10.0, format="%.2f")
             b_due = st.date_input("Due date", value=TODAY + timedelta(3))
             if st.form_submit_button("＋ Add bill", type="primary") and b_amt > 0 and b_name.strip():
-                db.add_bill(security.clean(b_name)[:40], b_due, fin.to_php(b_amt, cur))
+                name = vet(b_name, 40)
+                if name:
+                    db.add_bill(name, b_due, fin.to_php(b_amt, cur))
         if D["bills"]:
             with st.form("pay_form", clear_on_submit=True):
                 by_id = {b["id"]: b for b in D["bills"]}
@@ -59,11 +73,13 @@ with st.sidebar:
             g_name = st.text_input("Savings goal name", placeholder="e.g. Trip fund", max_chars=40)
             g_target = st.number_input(f"Goal target ({sym})", min_value=0.0, step=100.0)
             if st.form_submit_button("Save settings", type="primary"):
-                db.set_setting("budget", fin.to_php(budget_in, cur))
-                db.set_setting("payday", payday_in.isoformat())
-                if g_name.strip() and g_target > 0:
-                    db.add_goal(security.clean(g_name)[:40], fin.to_php(g_target, cur))
-                st.toast("Settings saved")
+                goal = vet(g_name, 40) if g_name.strip() else ""
+                if goal is not None:
+                    db.set_setting("budget", fin.to_php(budget_in, cur))
+                    db.set_setting("payday", payday_in.isoformat())
+                    if goal and g_target > 0:
+                        db.add_goal(goal, fin.to_php(g_target, cur))
+                    st.toast("Settings saved")
         if st.button("Reset to sample data"):
             db.reset(TODAY)
             S.messages = S.messages[:1]
