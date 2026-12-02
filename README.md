@@ -9,7 +9,7 @@ upcoming bills from your balance and shows how much you can spend per day until 
 - Sidebar forms to add transactions and bills, mark bills as paid, and set budget, payday and savings goals
 - Currency picker (PHP / USD / EUR)
 - AI chat that can **call tools** (`get_snapshot`, `check_purchase`, `get_report`, `record_transaction`) through a ReAct-style text protocol: the model replies with a JSON command, Python validates and runs it, and the result goes back to the model. (The team's API server ignores native function calling, so we implemented the loop ourselves.) Python does all the math; the LLM explains the results
-- Data is stored in a local SQLite file (`pennywise.db`)
+- Data is stored in a SQLite file (`pennywise.db`). It starts empty and is shared by everyone who opens the app. Settings has **Clear all data** and **Load sample** buttons
 
 ## Prompt engineering (`llm.py`)
 Role/persona, explicit instructions, a silent step-by-step reasoning procedure (chain-of-thought style), a fixed output format,

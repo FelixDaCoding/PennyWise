@@ -1,4 +1,4 @@
-"""SQLite storage. One local file (pennywise.db, git-ignored). Single-user for now."""
+"""SQLite storage. One file (pennywise.db, git-ignored), shared by every visitor. Starts empty."""
 import sqlite3
 from contextlib import closing
 from datetime import date, timedelta
@@ -28,9 +28,18 @@ def init(today: date):
             CREATE TABLE IF NOT EXISTS settings     (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             """
         )
-        empty = c.execute("SELECT (SELECT COUNT(*) FROM transactions) + (SELECT COUNT(*) FROM bills) + (SELECT COUNT(*) FROM settings)").fetchone()[0] == 0
-    if empty:
-        seed(today)
+    if get_setting("payday") is None:  # brand-new database: start clean (no sample data)
+        _defaults(today)
+
+
+def _defaults(today: date):
+    set_setting("budget", "0")
+    set_setting("payday", (today + timedelta(14)).isoformat())
+
+
+def _wipe():
+    for t in ("transactions", "bills", "goals", "settings"):
+        _run(f"DELETE FROM {t}")
 
 
 def seed(today: date):
@@ -43,9 +52,15 @@ def seed(today: date):
 
 
 def reset(today: date):
-    for t in ("transactions", "bills", "goals", "settings"):
-        _run(f"DELETE FROM {t}")
+    """Wipe everything and load the demo sample data."""
+    _wipe()
     seed(today)
+
+
+def clear(today: date):
+    """Wipe everything and start empty."""
+    _wipe()
+    _defaults(today)
 
 
 # ---- settings ----

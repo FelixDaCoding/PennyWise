@@ -78,6 +78,8 @@ def receipt_html(cur, txs, today) -> str:
         pos = t["amt"] > 0
         items += (f'<li class="row"><span class="trunc"><span class="muted">{t["date"].strftime("%d")}</span> {esc(t["label"])}</span>'
                   f'<span class="nowrap {"pos" if pos else ""}">{"+" if pos else "-"}{esc(fin.fmt(abs(t["amt"]), cur))}</span></li>')
+    if not items:
+        items = '<li class="muted">No transactions yet.</li>'
     net = sum(t["amt"] for t in month)
     return (f'<div class="receipt-wrap"><div class="receipt"><div class="r-title num">🧾 RECENT TRANSACTIONS</div>'
             f'<div class="num r-sub">PENNYWISE LEDGER · {today.strftime("%b %d").upper()}</div><div class="dashed"></div>'
@@ -92,6 +94,8 @@ def goals_html(cur, goals) -> str:
         tip = f'{fin.fmt(g["saved"], cur)} of {fin.fmt(g["target"], cur)}'
         out += (f'<div class="goal" title="{esc(tip)}"><div class="between g-top"><span class="g-name">{esc(g["name"])}</span>{badge(f"{pct}%", "ok")}</div>'
                 f'{progress(pct)}<div class="num muted tiny g-hover">{esc(tip)}</div></div>')
+    if not out:
+        out = '<div class="muted small">No savings goals yet. Add one in Settings.</div>'
     return f'<div class="card pad"><div class="card-title mb">Savings Goals</div>{out}</div>'
 
 

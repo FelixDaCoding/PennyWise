@@ -14,8 +14,26 @@ TODAY = date(2026, 11, 26)
 
 
 def fresh_db():
+    """A temp database loaded with the demo sample data (balance 3,000, bills 1,500)."""
     db.DB_PATH = Path(tempfile.mkdtemp()) / "t.db"
     db.init(TODAY)
+    db.reset(TODAY)
+
+
+def test_starts_empty_and_clear():
+    db.DB_PATH = Path(tempfile.mkdtemp()) / "t.db"
+    db.init(TODAY)
+    D = db.load_state(TODAY)
+    assert (D["balance"], D["bills"], D["goals"], D["txs"], D["budget"]) == (0, [], [], [], 0.0) and D["days"] == 14
+    db.reset(TODAY)
+    assert db.load_state(TODAY)["balance"] == 3000
+    db.clear(TODAY)
+    D = db.load_state(TODAY)
+    assert (D["balance"], D["bills"], D["goals"], D["budget"]) == (0, [], [], 0.0)
+    db.init(TODAY)  # init on an existing database never wipes or re-seeds it
+    db.add_tx(TODAY, "x", 50)
+    db.init(TODAY)
+    assert db.load_state(TODAY)["balance"] == 50
 
 
 # ---------- defenses ----------

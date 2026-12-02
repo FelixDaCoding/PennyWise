@@ -80,10 +80,15 @@ with st.sidebar:
                     if goal and g_target > 0:
                         db.add_goal(goal, fin.to_php(g_target, cur))
                     st.toast("Settings saved")
-        if st.button("Reset to sample data"):
+        b1, b2 = st.columns(2)
+        if b1.button("Clear all data"):
+            db.clear(TODAY)
+            S.messages = S.messages[:1]
+            st.toast("All data cleared")
+        if b2.button("Load sample"):
             db.reset(TODAY)
             S.messages = S.messages[:1]
-            st.toast("Sample data restored")
+            st.toast("Sample data loaded")
 
     st.markdown('<div class="side-note">PennyWise is not a licensed financial adviser. All amounts are estimates based on user records.</div>',
                 unsafe_allow_html=True)
